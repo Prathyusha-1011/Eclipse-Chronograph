@@ -109,7 +109,6 @@
 
   let timerIntervalId = null;
   let listenersBound = false;
-  let backdropRafId = null;
 
   // =========================================================================
   // 3. DOM HELPERS (SAFE ELEMENT LOOKUP)
@@ -336,6 +335,16 @@
     pills.forEach((pill, idx) => {
       pill.classList.toggle("selected", idx === index);
     });
+
+    if (window.EclipseGame && window.EclipseGame.sceneState) {
+      window.EclipseGame.sceneState.selectedRelayIndex = index;
+      window.EclipseGame.sceneState.relays.forEach((r, idx) => {
+        r.selected = idx === index;
+      });
+      if (gameState.isPaused && typeof window.EclipseGame.renderGame === "function") {
+        window.EclipseGame.renderGame();
+      }
+    }
   }
 
   function resetGameplayHUD(config) {
@@ -406,6 +415,9 @@
 
     resetGameplayHUD(config);
     showScreen("screen-gameplay");
+    if (window.EclipseGame && typeof window.EclipseGame.startRendering === "function") {
+      window.EclipseGame.startRendering(normalizedLevel);
+    }
     startTimer();
   }
 
@@ -416,6 +428,9 @@
     gameState.isPaused = true;
     gameState.isRunning = false;
     stopTimer();
+    if (window.EclipseGame && typeof window.EclipseGame.pauseRendering === "function") {
+      window.EclipseGame.pauseRendering();
+    }
     showScreen("screen-pause");
   }
 
@@ -426,6 +441,9 @@
     gameState.isPaused = false;
     gameState.isRunning = true;
     showScreen("screen-gameplay");
+    if (window.EclipseGame && typeof window.EclipseGame.resumeRendering === "function") {
+      window.EclipseGame.resumeRendering();
+    }
     startTimer();
   }
 
@@ -449,6 +467,14 @@
     if (chronoBtn) {
       chronoBtn.textContent = gameState.chronographRunning ? "Chrono: Run" : "Chrono: Hold";
     }
+
+    if (window.EclipseGame) {
+      if (gameState.chronographRunning && typeof window.EclipseGame.resumeRendering === "function") {
+        window.EclipseGame.resumeRendering();
+      } else if (!gameState.chronographRunning && typeof window.EclipseGame.pauseRendering === "function") {
+        window.EclipseGame.pauseRendering();
+      }
+    }
   }
 
   function returnToMainMenu() {
@@ -457,6 +483,9 @@
     gameState.isPaused = false;
     gameState.isGameOver = false;
     gameState.isCompleted = false;
+    if (window.EclipseGame && typeof window.EclipseGame.stopRendering === "function") {
+      window.EclipseGame.stopRendering();
+    }
     showScreen("screen-menu");
   }
 
@@ -467,6 +496,9 @@
     if (gameState.isCompleted || gameState.isGameOver) return;
 
     stopTimer();
+    if (window.EclipseGame && typeof window.EclipseGame.pauseRendering === "function") {
+      window.EclipseGame.pauseRendering();
+    }
     const level = gameState.currentLevel;
     const config = LEVEL_CONFIGS[level];
 
@@ -536,6 +568,9 @@
     if (gameState.isGameOver || gameState.isCompleted) return;
 
     stopTimer();
+    if (window.EclipseGame && typeof window.EclipseGame.pauseRendering === "function") {
+      window.EclipseGame.pauseRendering();
+    }
     const config = gameState.levelConfig || LEVEL_CONFIGS[gameState.currentLevel];
 
     gameState.isRunning = false;
@@ -694,98 +729,39 @@
   }
 
   // =========================================================================
-  // 11. LIGHTWEIGHT OBSERVATORY CANVAS BACKDROP (NO PHYSICS YET)
+  // 11. CANVAS INTERACTION HOOK (RELAY SELECTION ON CANVAS)
   // =========================================================================
 
-  function initCanvasBackdrop() {
+  function bindCanvasRelayClick() {
     const canvas = getEl("game-canvas") || getEl("gameCanvas");
     if (!canvas) return;
 
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const stars = Array.from({ length: 110 }, () => ({
-      nx: Math.random(),
-      ny: Math.random() * 0.88,
-      size: 0.7 + Math.random() * 1.7,
-      speed: 0.8 + Math.random() * 2.0,
-      phase: Math.random() * Math.PI * 2
-    }));
-
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
-
-    let time = 0;
-    let lastNow = performance.now();
-
-    function renderFrame(now) {
-      const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
-      lastNow = now;
-      if (!gameState.isPaused) {
-        time += dt;
+    canvas.addEventListener("click", (event) => {
+      if (
+        gameState.currentScreen !== "screen-gameplay" ||
+        !gameState.isRunning ||
+        !window.EclipseGame ||
+        !window.EclipseGame.sceneState
+      ) {
+        return;
       }
 
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const rect = canvas.getBoundingClientRect();
+      const px = event.clientX - rect.left;
+      const py = event.clientY - rect.top;
 
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "#050712");
-      grad.addColorStop(0.55, "#0d122d");
-      grad.addColorStop(1, "#181232");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      for (const star of stars) {
-        const alpha = 0.35 + 0.5 * Math.sin(time * star.speed + star.phase);
-        ctx.fillStyle = `rgba(232, 238, 255, ${Math.max(0.12, alpha)})`;
-        ctx.beginPath();
-        ctx.arc(star.nx * w, star.ny * h, star.size, 0, Math.PI * 2);
-        ctx.fill();
+      const relays = window.EclipseGame.sceneState.relays || [];
+      for (let i = 0; i < relays.length; i += 1) {
+        const r = relays[i];
+        const hitRadius = (r.drawRadius || 26) + 12;
+        const dx = px - r.x;
+        const dy = py - r.y;
+        if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+          selectRelay(i);
+          break;
+        }
       }
-
-      // Subtle observatory dome arch and eclipse silhouette
-      const cx = w * 0.5;
-      const cy = h * 0.44;
-      const r = Math.min(w, h) * 0.16;
-
-      ctx.save();
-      ctx.strokeStyle = "rgba(255, 209, 102, 0.16)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(cx, h * 0.54, Math.min(w, h) * 0.46, Math.PI, Math.PI * 2);
-      ctx.stroke();
-
-      const corona = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 2.2);
-      corona.addColorStop(0, "rgba(255, 181, 46, 0.34)");
-      corona.addColorStop(0.5, "rgba(81, 37, 138, 0.18)");
-      corona.addColorStop(1, "rgba(8, 13, 43, 0)");
-      ctx.fillStyle = corona;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * 2.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#080D2B";
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      backdropRafId = requestAnimationFrame(renderFrame);
-    }
-
-    if (backdropRafId !== null) {
-      cancelAnimationFrame(backdropRafId);
-    }
-    backdropRafId = requestAnimationFrame(renderFrame);
+    });
   }
 
   // =========================================================================
@@ -797,8 +773,14 @@
     updateAudioButtonsUI();
     updateLevelCardsUI();
     bindUIEvents();
+    bindCanvasRelayClick();
+
+    if (window.EclipseGame && typeof window.EclipseGame.initCanvas === "function") {
+      window.EclipseGame.initCanvas();
+      window.EclipseGame.drawMenuBackdrop();
+    }
+
     showScreen("screen-menu");
-    initCanvasBackdrop();
   }
 
   // Expose structured API for future modules (physics, relays, shadows) and testing
