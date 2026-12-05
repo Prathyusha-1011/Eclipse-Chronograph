@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eclipse Chronograph</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/eclipse-crest.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Persistent Canvas Layer (powers animated menu backdrop AND live gameplay) -->
+    <canvas id="game-canvas" aria-label="Eclipse Chronograph Observatory Canvas"></canvas>
+
+    <!-- SCREEN 1: MAIN MENU -->
+    <section id="screen-menu" class="screen overlay-screen active" aria-label="Main Menu">
+      <div class="panel menu-panel">
+        <div class="crest-wrap">
+          <img src="assets/images/eclipse-crest.svg" alt="Eclipse Chronograph Crest" class="crest-icon">
+        </div>
+        <p class="eyebrow">ASTRONOMICAL PHYSICS PUZZLE</p>
+        <h1 class="game-title">ECLIPSE CHRONOGRAPH</h1>
+        <p class="menu-desc">
+          Inside the ancient observatory, synchronize the staggered mechanical relays to the Master Clock
+          while shielding them from sweeping solar shadows—and keep the fragile crystal balanced on the beam.
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="btn btn-primary" type="button">Play</button>
+          <button id="btn-instructions" class="btn btn-secondary" type="button">How to Play</button>
+        </div>
+
+        <div class="level-select-block">
+          <h2 class="section-label">Select Observatory Chapter</h2>
+          <div class="level-cards">
+            <button id="btn-select-level-1" class="level-card" type="button" data-level="1">
+              <span class="level-badge">LEVEL 1</span>
+              <strong>The First Eclipse</strong>
+              <span class="level-meta">3 Relays &bull; 1 Balance Beam &bull; Easy–Medium</span>
+            </button>
+            <button id="btn-select-level-2" class="level-card" type="button" data-level="2">
+              <span class="level-badge">LEVEL 2</span>
+              <strong>The Final Alignment</strong>
+              <span class="level-meta">5 Relays &bull; 2 Linked Beams &bull; Medium–Hard</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: INSTRUCTIONS (HOW TO PLAY) -->
+    <section id="screen-instructions" class="screen overlay-screen" aria-label="How to Play">
+      <div class="panel instructions-panel">
+        <p class="eyebrow">OBSERVATORY MANUAL</p>
+        <h2 class="panel-title">HOW TO PLAY</h2>
+
+        <div class="instructions-grid">
+          <article class="info-card">
+            <h3>1. Relay Synchronization</h3>
+            <p>
+              Each balcony houses a mechanical relay rotating on its own cadence. Click a relay (on the canvas or HUD bar)
+              and use <strong>Left / Right Arrow</strong> keys to shift its timing until its pulse aligns with the
+              <strong>Master Clock</strong> beat at 12 o'clock. Hold alignment until its Resonance reaches 100%.
+            </p>
+          </article>
+
+          <article class="info-card">
+            <h3>2. Umbra &amp; Penumbra</h3>
+            <p>
+              Moving solar shadows sweep across the observatory:
+              <br><span class="tag tag-penumbra">Penumbra</span> Lighter outer shadow—slows sync charging and causes timing drift.
+              <br><span class="tag tag-umbra">Umbra</span> Darkest central core—blocks and drains relay resonance on contact.
+            </p>
+          </article>
+
+          <article class="info-card">
+            <h3>3. Crystal Balancing</h3>
+            <p>
+              A fragile crystal rests on the tilting balance beam. Gravity and shadow gusts pull the beam off-level.
+              Use <strong>A / D</strong> to counter-tilt the beam and keep the crystal near the center. In Level 2,
+              an interconnected double-beam linkage amplifies inertia.
+            </p>
+          </article>
+
+          <article class="info-card">
+            <h3>4. Win &amp; Lose Conditions</h3>
+            <p>
+              <strong>Win:</strong> Synchronize all relays simultaneously while keeping the crystal safe.<br>
+              <strong>Lose:</strong> If the beam tilts beyond its safe limit or the crystal slides off the edge, it shatters!
+            </p>
+          </article>
+        </div>
+
+        <div class="controls-summary">
+          <div class="ctrl-item"><kbd>Click</kbd><span>Select Relay</span></div>
+          <div class="ctrl-item"><kbd>&larr;</kbd> <kbd>&rarr;</kbd><span>Adjust Relay Timing</span></div>
+          <div class="ctrl-item"><kbd>A</kbd> <kbd>D</kbd><span>Balance Beam</span></div>
+          <div class="ctrl-item"><kbd>Space</kbd><span>Start / Pause Chronograph</span></div>
+          <div class="ctrl-item"><kbd>R</kbd><span>Restart Level</span></div>
+          <div class="ctrl-item"><kbd>Esc</kbd><span>Pause Menu</span></div>
+        </div>
+
+        <div class="panel-footer">
+          <button id="btn-instructions-back" class="btn btn-primary" type="button">Back to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: GAMEPLAY HUD OVERLAY -->
+    <section id="screen-gameplay" class="screen hud-layer" aria-label="Gameplay HUD">
+      <!-- Top HUD Bar -->
+      <header class="hud-top">
+        <div class="hud-brand">
+          <span class="hud-title">ECLIPSE CHRONOGRAPH</span>
+          <span id="hud-level-name" class="hud-level">LEVEL 1 &ndash; THE FIRST ECLIPSE</span>
+        </div>
+
+        <div class="hud-center-cluster">
+          <div class="hud-stat">
+            <span class="stat-label">MASTER CLOCK</span>
+            <div class="clock-readout">
+              <span id="hud-master-beat-dot" class="beat-dot"></span>
+              <span id="hud-clock-phase">BEAT 01 &bull; 0%</span>
+            </div>
+          </div>
+
+          <div class="hud-stat progress-stat">
+            <span class="stat-label">SYNCHRONIZATION</span>
+            <div class="progress-row">
+              <div class="progress-track">
+                <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <span id="hud-progress-text" class="progress-text">0 / 3</span>
+            </div>
+          </div>
+
+          <div class="hud-stat">
+            <span class="stat-label">TIMER</span>
+            <span id="hud-timer" class="stat-value">00:00.0</span>
+          </div>
+        </div>
+
+        <div class="hud-controls-btns">
+          <button id="btn-sound-toggle" class="btn btn-icon" type="button" title="Toggle Sound">Sound: On</button>
+          <button id="btn-hud-chrono" class="btn btn-hud" type="button" title="Start or Pause Chronograph (Space)">Chrono: Run</button>
+          <button id="btn-hud-restart" class="btn btn-hud" type="button" title="Restart Level (R)">Restart</button>
+          <button id="btn-hud-pause" class="btn btn-hud" type="button" title="Pause Game (Esc)">Pause</button>
+        </div>
+      </header>
+
+      <!-- Relay Status Strip -->
+      <div id="hud-relay-strip" class="hud-relay-strip" aria-label="Relay Synchronization Indicators">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Chronograph Halted Banner (shown when Spacebar pauses the chronograph) -->
+      <div id="chrono-halted-banner" class="chrono-banner hidden">
+        CHRONOGRAPH PAUSED &mdash; Press <kbd>Space</kbd> to Resume Clock &amp; Shadows
+      </div>
+
+      <!-- Bottom Controls Strip -->
+      <footer class="hud-bottom">
+        <div class="controls-bar">
+          <span><kbd>Click</kbd> Select Relay</span>
+          <span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> Tune Relay</span>
+          <span><kbd>A</kbd> / <kbd>D</kbd> Tilt Beam</span>
+          <span><kbd>Space</kbd> Chronograph</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>Esc</kbd> Pause</span>
+        </div>
+        <div id="hud-balance-warning" class="balance-warning hidden">
+          CRYSTAL UNSTABLE &mdash; COUNTER-BALANCE!
+        </div>
+      </footer>
+    </section>
+
+    <!-- SCREEN 4: PAUSE MENU -->
+    <section id="screen-pause" class="screen overlay-screen" aria-label="Pause Menu">
+      <div class="panel modal-panel">
+        <p class="eyebrow">CHRONOGRAPH SUSPENDED</p>
+        <h2 class="panel-title">GAME PAUSED</h2>
+        <p class="modal-sub">The observatory gears stand still.</p>
+        <div class="modal-actions">
+          <button id="btn-pause-resume" class="btn btn-primary" type="button">Resume</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart</button>
+          <button id="btn-pause-menu" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: LEVEL COMPLETION (LEVEL 1) -->
+    <section id="screen-level-complete" class="screen overlay-screen" aria-label="Level Complete">
+      <div class="panel modal-panel victory-accent">
+        <p class="eyebrow">HARMONIC RESONANCE ACHIEVED</p>
+        <h2 id="complete-heading" class="panel-title">LEVEL 1 COMPLETED &ndash; THE FIRST ECLIPSE</h2>
+        <p class="modal-sub">All relays locked onto the Master Beat while the crystal remained intact.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Completion Time</span>
+            <strong id="complete-time">00:00.0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Attempts</span>
+            <strong id="complete-attempts">1</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Peak Beam Tilt</span>
+            <strong id="complete-tilt">0&deg;</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-next-level" class="btn btn-primary" type="button">Proceed to Level 2</button>
+          <button id="btn-complete-replay" class="btn btn-secondary" type="button">Replay Level 1</button>
+          <button id="btn-complete-menu" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 6: GAME OVER -->
+    <section id="screen-gameover" class="screen overlay-screen" aria-label="Game Over">
+      <div class="panel modal-panel danger-accent">
+        <p class="eyebrow">CONTAINMENT LOST</p>
+        <h2 class="panel-title">CRYSTAL SHATTERED</h2>
+        <p id="gameover-reason" class="modal-sub danger-text">The crystal slid off the balance beam.</p>
+
+        <div class="stats-grid compact">
+          <div class="stat-box">
+            <span class="stat-label">Time Survived</span>
+            <strong id="gameover-time">00:00.0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Relays Synced</span>
+            <strong id="gameover-synced">0 / 3</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-retry" class="btn btn-primary" type="button">Retry</button>
+          <button id="btn-gameover-menu" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 7: FINAL VICTORY -->
+    <section id="screen-final-victory" class="screen overlay-screen" aria-label="Final Victory">
+      <div class="panel modal-panel victory-accent">
+        <div class="crest-wrap small">
+          <img src="assets/images/eclipse-crest.svg" alt="Aligned Eclipse" class="crest-icon">
+        </div>
+        <p class="eyebrow">OBSERVATORY MASTERED</p>
+        <h2 class="panel-title">MISSION ACCOMPLISHED &ndash; THE ECLIPSE IS ALIGNED!</h2>
+        <p class="modal-sub">
+          Both observatory tiers resonate in cosmic harmony. The eclipse chronograph runs true.
+        </p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Total Completion Time</span>
+            <strong id="victory-total-time">00:00.0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Attempts</span>
+            <strong id="victory-attempts">2</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Level Status</span>
+            <strong id="victory-status">2 / 2 Completed</strong>
+          </div>
+        </div>
+
+        <ul class="level-status-list">
+          <li><span>Level 1 &ndash; The First Eclipse</span><strong id="victory-l1-status" class="status-done">COMPLETED</strong></li>
+          <li><span>Level 2 &ndash; The Final Alignment</span><strong id="victory-l2-status" class="status-done">COMPLETED</strong></li>
+        </ul>
+
+        <div class="modal-actions">
+          <button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
+          <button id="btn-victory-menu" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Game Modules -->
+  <script src="js/levels.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/relays.js"></script>
+  <script src="js/shadows.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

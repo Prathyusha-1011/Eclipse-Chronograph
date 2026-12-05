@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="corona" cx="50%" cy="50%" r="50%">
+      <stop offset="45%" stop-color="#ffd97d" stop-opacity="0.95"/>
+      <stop offset="70%" stop-color="#e09f3e" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#6b3fa0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe599"/>
+      <stop offset="50%" stop-color="#d4a03c"/>
+      <stop offset="100%" stop-color="#8b5e1a"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#corona)"/>
+  <circle cx="64" cy="64" r="48" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <circle cx="64" cy="64" r="36" fill="none" stroke="url(#gold)" stroke-width="1.5"/>
+  <circle cx="64" cy="64" r="24" fill="#080a16" stroke="#ffd97d" stroke-width="2.5"/>
+  <path d="M64 10 L67 20 L61 20 Z M64 118 L67 108 L61 108 Z M10 64 L20 67 L20 61 Z M118 64 L108 67 L108 61 Z" fill="url(#gold)"/>
+  <polygon points="64,46 72,64 64,82 56,64" fill="#7be0ff" stroke="#d8f6ff" stroke-width="1.5"/>
+</svg>
