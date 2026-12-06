@@ -1,173 +1,185 @@
 /**
  * levels.js
- * Defines the exact two playable levels for Eclipse Chronograph.
- * Coordinates are normalized (0..1) relative to the canvas dimensions
- * so the observatory adapts cleanly to any screen size.
+ * Defines the EXACTLY TWO playable levels for Eclipse Chronograph (G1116).
+ * All coordinates are normalized (0..1) relative to canvas dimensions.
  */
 
 window.EclipseLevels = (() => {
-  const LEVELS = {
+  "use strict";
+
+  const LEVELS = Object.freeze({
     1: {
       id: 1,
       code: "LEVEL 1",
-      title: "LEVEL 1 – THE FIRST ECLIPSE",
-      shortTitle: "The First Eclipse",
-      difficulty: "Easy to Medium",
-      masterBeatDuration: 3.4, // seconds per master clock cycle
-      beamConfig: {
-        interconnected: false,
-        centerX: 0.5,
-        centerY: 0.72,
-        lengthRatio: 0.34,
-        maxSafeAngleDeg: 32,
-        criticalAngleDeg: 38,
-        gravity: 230,
-        controlTorque: 2.8,
-        damping: 3.4,
-        crystalMassTorque: 1.45, // torque (rad/s^2) at full edge offsetNorm = 1
-        crystalFriction: 0.65,
-        shadowGustStrength: 0.24
-      },
+      name: "The First Eclipse",
+      fullTitle: "Level 1 – The First Eclipse",
+      difficulty: "Medium – Beginner Introduction",
+      chamberScale: "compact",
+      parTimeSeconds: 55,
       masterClock: {
         nx: 0.5,
-        ny: 0.21
+        ny: 0.21,
+        beatDuration: 2.5 // seconds per master beat cycle
       },
+      beam: {
+        cx: 0.5,
+        cy: 0.74,
+        lengthRatio: 0.36,
+        maxSafeAngleDeg: 24,
+        criticalAngleDeg: 32,
+        gravity: 215,
+        controlTorque: 3.1,
+        damping: 3.2,
+        crystalMassTorque: 1.45,
+        friction: 0.55,
+        shadowGustStrength: 0.22,
+        equilibriumAssist: 0.55
+      },
+      balconies: [
+        { nx: 0.24, ny: 0.48, widthRatio: 0.2 },
+        { nx: 0.76, ny: 0.48, widthRatio: 0.2 }
+      ],
       relays: [
         {
           id: "R1",
-          label: "West Balcony",
-          nx: 0.22,
-          ny: 0.42,
-          cadence: 1, // 1:1 with Master Clock
-          initialOffset: 0.28,
-          tolerance: 0.07
+          name: "West Relay",
+          nx: 0.24,
+          ny: 0.43,
+          cadence: 1,
+          initialDialOffset: 0.34,
+          greenTolerance: 0.1,
+          yellowTolerance: 0.22,
+          chargeRate: 0.52,
+          drainRate: 0.14
         },
         {
           id: "R2",
-          label: "Zenith Arch",
-          nx: 0.5,
-          ny: 0.47,
+          name: "East Relay",
+          nx: 0.76,
+          ny: 0.43,
           cadence: 1,
-          initialOffset: -0.34,
-          tolerance: 0.07
-        },
-        {
-          id: "R3",
-          label: "East Balcony",
-          nx: 0.78,
-          ny: 0.42,
-          cadence: 1,
-          initialOffset: 0.44,
-          tolerance: 0.07
+          initialDialOffset: -0.38,
+          greenTolerance: 0.1,
+          yellowTolerance: 0.22,
+          chargeRate: 0.52,
+          drainRate: 0.14
         }
       ],
+      // Mechanical pathways linking Relay 1 -> Relay 2 -> Master Clock
+      connections: [
+        { from: 0, to: "clock" },
+        { from: 1, to: "clock" },
+        { from: 0, to: 1 }
+      ],
       shadow: {
-        // Smooth sweeping eclipse arc passing over the three balconies at moderate speed
         centerX: 0.5,
         centerY: 0.43,
         rx: 0.33,
-        ry: 0.14,
-        speed: 0.28, // radians per second
+        ry: 0.1,
+        speed: 0.3,
         umbraRadiusRatio: 0.068,
-        penumbraRadiusRatio: 0.155,
+        penumbraRadiusRatio: 0.16,
         figureEight: false,
-        initialAngle: -Math.PI * 0.75
+        initialAngle: -Math.PI * 0.75,
+        penumbraDriftRate: 0.045
       }
     },
 
     2: {
       id: 2,
       code: "LEVEL 2",
-      title: "LEVEL 2 – THE FINAL ALIGNMENT",
-      shortTitle: "The Final Alignment",
-      difficulty: "Medium to Hard",
-      masterBeatDuration: 2.8, // faster master clock cadence
-      beamConfig: {
-        interconnected: true, // Two interconnected balancing beams
-        centerX: 0.5,
-        centerY: 0.71,
-        lowerCenterY: 0.82,
-        lengthRatio: 0.35,
-        lowerLengthRatio: 0.27,
-        maxSafeAngleDeg: 28,
-        criticalAngleDeg: 34,
-        gravity: 275, // more sensitive crystal sliding
-        controlTorque: 3.3,
-        damping: 3.0,
-        linkageStiffness: 11.0,
-        linkageDamping: 3.2,
-        crystalMassTorque: 1.75,
-        crystalFriction: 0.48,
-        shadowGustStrength: 0.36
-      },
+      name: "The Celestial Alignment",
+      fullTitle: "Level 2 – The Celestial Alignment",
+      difficulty: "Medium – Advanced Challenge",
+      chamberScale: "grand",
+      parTimeSeconds: 85,
       masterClock: {
         nx: 0.5,
-        ny: 0.2
+        ny: 0.2,
+        beatDuration: 2.05 // faster master chronograph cadence
       },
+      beam: {
+        cx: 0.5,
+        cy: 0.75,
+        lengthRatio: 0.45, // longer tilting beam
+        maxSafeAngleDeg: 21,
+        criticalAngleDeg: 28,
+        gravity: 265,
+        controlTorque: 3.45,
+        damping: 2.75,
+        crystalMassTorque: 1.8,
+        friction: 0.42,
+        shadowGustStrength: 0.38,
+        equilibriumAssist: 0.42
+      },
+      balconies: [
+        { nx: 0.19, ny: 0.48, widthRatio: 0.18 },
+        { nx: 0.5, ny: 0.46, widthRatio: 0.19 },
+        { nx: 0.81, ny: 0.48, widthRatio: 0.18 }
+      ],
       relays: [
         {
           id: "R1",
-          label: "Outer West",
-          nx: 0.16,
-          ny: 0.38,
-          cadence: 1, // 1:1
-          initialOffset: 0.36,
-          tolerance: 0.062
+          name: "Western Astrolabe",
+          nx: 0.19,
+          ny: 0.43,
+          cadence: 1,
+          initialDialOffset: 0.42,
+          greenTolerance: 0.075,
+          yellowTolerance: 0.17,
+          chargeRate: 0.45,
+          drainRate: 0.18
         },
         {
           id: "R2",
-          label: "Inner West",
-          nx: 0.33,
-          ny: 0.5,
-          cadence: 2, // 2:1 (twice per master beat)
-          initialOffset: -0.27,
-          tolerance: 0.062
+          name: "Zenith Meridian",
+          nx: 0.5,
+          ny: 0.41,
+          cadence: 1.5, // staggered harmonic cadence
+          initialDialOffset: -0.36,
+          greenTolerance: 0.075,
+          yellowTolerance: 0.17,
+          chargeRate: 0.45,
+          drainRate: 0.18
         },
         {
           id: "R3",
-          label: "Apex Spire",
-          nx: 0.5,
-          ny: 0.41,
-          cadence: 0.5, // 1:2 (every second master beat)
-          initialOffset: 0.42,
-          tolerance: 0.062
-        },
-        {
-          id: "R4",
-          label: "Inner East",
-          nx: 0.67,
-          ny: 0.5,
-          cadence: 2, // 2:1
-          initialOffset: 0.24,
-          tolerance: 0.062
-        },
-        {
-          id: "R5",
-          label: "Outer East",
-          nx: 0.84,
-          ny: 0.38,
-          cadence: 1, // 1:1
-          initialOffset: -0.39,
-          tolerance: 0.062
+          name: "Eastern Conduit",
+          nx: 0.81,
+          ny: 0.43,
+          cadence: 2, // double beat cadence
+          initialDialOffset: 0.29,
+          greenTolerance: 0.075,
+          yellowTolerance: 0.17,
+          chargeRate: 0.45,
+          drainRate: 0.18
         }
       ],
+      // Interconnected 3-balcony mechanical pathways
+      connections: [
+        { from: 0, to: 1 },
+        { from: 1, to: 2 },
+        { from: 0, to: "clock" },
+        { from: 1, to: "clock" },
+        { from: 2, to: "clock" }
+      ],
       shadow: {
-        // Faster figure-8 eclipse sweep across the 5-relay observatory
         centerX: 0.5,
-        centerY: 0.44,
-        rx: 0.38,
-        ry: 0.17,
-        speed: 0.44,
-        umbraRadiusRatio: 0.072,
-        penumbraRadiusRatio: 0.17,
+        centerY: 0.43,
+        rx: 0.37,
+        ry: 0.14,
+        speed: 0.52, // faster figure-8 shadow sweep
+        umbraRadiusRatio: 0.075,
+        penumbraRadiusRatio: 0.175,
         figureEight: true,
-        initialAngle: -Math.PI * 0.4
+        initialAngle: -Math.PI * 0.4,
+        penumbraDriftRate: 0.078
       }
     }
-  };
+  });
 
   function getLevel(levelId) {
-    return LEVELS[levelId] || LEVELS[1];
+    return LEVELS[levelId === 2 ? 2 : 1];
   }
 
   function getTotalLevels() {
